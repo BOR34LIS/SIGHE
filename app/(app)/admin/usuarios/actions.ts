@@ -1,6 +1,7 @@
 "use server";
 
 import { randomInt } from "crypto";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -37,7 +38,7 @@ async function getAuthorizedAdmin() {
 
   if (profile?.role !== "admin" || !profile.company_id) return null;
 
-  return { companyId: profile.company_id };
+  return { companyId: profile.company_id as string, userId: user.id };
 }
 
 // Crea un usuario con el rol de técnico y lo vincula a la empresa del admin logueado.
@@ -110,4 +111,62 @@ export async function regenerateJoinCode(): Promise<RegenerateJoinCodeState> {
   }
 
   return { joinCode: data as string };
+}
+
+const ASSIGNABLE_ROLES =["usuario", "tecnico", "admin"] as const;
+export type MemberActionResult = { error?: string };
+
+// La BD (trigger prevent_role_self_escalation + RLS) vuelve a validar todo esto.
+export async function updateMemberRole(
+  userId: string,
+  role: string
+): Promise<MemberActionResult> {
+  const admin = await getAuthorizedAdmin();
+  if (!admin) return { error: "No tienes permisos para realizar esta acción." };
+  if (!(ASSIGNABLE_ROLES as readonly string[]).includes(role)) return { error: "Rol inválido." };
+  if (userId === admin.userId) return { error: "No puedes cambiar tu propio rol." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ role })
+    .eq("id", userId)
+    .eq("company_id", admin.companyId)
+    .in("role", ASSIGNABLE_ROLES)
+    .is("deleted_at", null)
+    .select("id");
+
+  if (error || !data?.length) return { error: "No se pudo cambiar el rol. Intenta nuevamente." };
+
+  revalidatePath("/admin/usuarios");
+  return {};
+}
+
+// Borra el acceso (cuenta de auth) pero conserva el perfil marcado con deleted_at,
+// para que sus reportes y los tickets que resolvió sigan mostrando su nombre.
+export async function deleteMember(userId: string): Promise<MemberActionResult> {
+  const admin = await getAuthorizedAdmin();
+  if (!admin) return { error: "No tienes permisos para realizar esta acción." };
+  if (userId === admin.userId) return { error: "No puedes eliminar tu propia cuenta." };
+
+  const adminClient = createAdminClient();
+  const { data, error } = await adminClient
+    .from("profiles")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", userId)
+    .eq("company_id", admin.companyId)
+    .in("role", ASSIGNABLE_ROLES)
+    .is("deleted_at", null)
+    .select("id");
+
+  if (error || !data?.length) return { error: "No se pudo eliminar la cuenta. Intenta nuevamente." };
+
+  const { error: deleteError } = await adminClient.auth.admin.deleteUser(userId);
+  if (deleteError) {
+    await adminClient.from("profiles").update({ deleted_at: null }).eq("id", userId);
+    return { error: "No se pudo eliminar la cuenta. Intenta nuevamente." };
+  }
+
+  revalidatePath("/admin/usuarios");
+  return {};
 }

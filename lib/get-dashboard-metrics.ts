@@ -112,7 +112,11 @@ export async function getDashboardMetrics(
         .select("created_at, resolved_at")
         .eq("status", "resuelto")
         .gte("resolved_at", thirtyDaysAgo),
-      supabase.from("profiles").select("id, full_name, email").eq("role", "tecnico"),
+      supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .eq("role", "tecnico")
+        .is("deleted_at", null),
       supabase
         .from("repair_tickets")
         .select("assigned_to")
