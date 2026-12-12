@@ -91,7 +91,7 @@ export function SignupForm() {
           name="joinCode"
           type="text"
           label="Código de la empresa"
-          placeholder="Ej: YFFGNPB6"
+          placeholder="Ej: 7KX9QP2M"
           autoCapitalize="characters"
           required
         />
