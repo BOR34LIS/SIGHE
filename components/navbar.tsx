@@ -63,7 +63,12 @@ export function Navbar({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          {notifications && <NotificationBell initial={notifications} />}
+          {notifications && (
+            <NotificationBell
+              initial={notifications}
+              alertUserId={profile.role === "tecnico" ? profile.id : null}
+            />
+          )}
           <form action={logout}>
             <button
               type="submit"

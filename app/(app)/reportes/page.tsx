@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { LiveRefresh } from "./live-refresh";
 import { TicketCard } from "./ticket-card";
 import { STATUS_LABELS, type SparePartOption, type TicketRow } from "./types";
 
@@ -61,6 +62,7 @@ export default async function ReportesPage({
 
   return (
     <div className="flex flex-1 flex-col px-4 py-6">
+      <LiveRefresh />
       <h1 className="mb-4 text-lg font-semibold text-text">Reportes</h1>
 
       <form method="GET" className="mb-6 flex flex-wrap gap-2">
