@@ -1,21 +1,13 @@
 import { takeTicket } from "./actions";
 import { ResolveTicketDialog } from "./resolve-ticket-dialog";
+import { TicketDetailDialog } from "./ticket-detail-dialog";
 import {
   STATUS_BADGE_CLASSES,
   STATUS_LABELS,
+  formatDate,
   type SparePartOption,
   type TicketRow,
 } from "./types";
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString("es-CL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 export function TicketCard({
   ticket,
@@ -26,8 +18,8 @@ export function TicketCard({
 }) {
   const takeTicketWithId = takeTicket.bind(null, ticket.id);
 
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+  const card = (
+    <div className="flex h-full flex-col gap-4 rounded-2xl border border-border bg-surface p-5 transition-colors">
       <div className="flex items-start justify-between gap-2">
         {/* min-w-0 es necesario para que este bloque SI pueda achicarse y
             dejar que el texto haga wrap, sin esto, un label largo empuja
@@ -78,6 +70,25 @@ export function TicketCard({
       {ticket.status === "en_revision" && (
         <ResolveTicketDialog ticketId={ticket.id} spareParts={spareParts} />
       )}
+
+      {ticket.status === "resuelto" && (
+        <div className="mt-auto flex items-center justify-between text-xs">
+          <span className="font-medium text-primary">Ver detalle</span>
+          {ticket.used_parts.length > 0 && (
+            <span className="text-text-subtle">
+              {ticket.used_parts.length}{" "}
+              {ticket.used_parts.length === 1 ? "repuesto usado" : "repuestos usados"}
+            </span>
+          )}
+        </div>
+      )}
     </div>
+  );
+
+  // Solo los resueltos son clickeables: los otros estados ya tienen botones dentro.
+  return ticket.status === "resuelto" ? (
+    <TicketDetailDialog ticket={ticket}>{card}</TicketDetailDialog>
+  ) : (
+    card
   );
 }

@@ -10,6 +10,7 @@ export type TicketRow = {
   status: TicketStatus;
   created_at: string;
   resolved_at: string | null;
+  resolution_notes: string | null;
   equipment: {
     id: string;
     label: string;
@@ -18,6 +19,13 @@ export type TicketRow = {
   } | null;
   reporter: { full_name: string | null; email: string } | null;
   assignee: { full_name: string | null; email: string } | null;
+  used_parts: {
+    id: string;
+    quantity: number;
+    created_at: string;
+    spare_parts: { name: string; unit: string } | null;
+    registered_by: { full_name: string | null; email: string } | null;
+  }[];
 };
 
 // status labels y clases de badge para cada estado de ticket, para usarse en la UI.
@@ -35,5 +43,15 @@ export const STATUS_BADGE_CLASSES: Record<TicketStatus, string> = {
   resuelto: "bg-success/15 text-success",
   cancelado: "bg-text-subtle/15 text-text-subtle",
 };
+export function formatDate(iso: string) {
+  return new Date(iso).toLocaleString("es-CL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 // Datos mínimos de un repuesto para el selector del modal "¿Se usaron repuestos?".
 export type SparePartOption = Pick<SparePart, "id" | "name" | "unit" | "stock">;

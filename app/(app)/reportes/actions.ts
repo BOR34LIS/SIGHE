@@ -41,16 +41,25 @@ export async function takeTicket(ticketId: string) {
 export type UsedPart = { sparePartId: string; quantity: number };
 export type ResolveTicketResult = { error?: string };
 
-// "Resolver": registra los repuestos usados (si hay), descuenta el stock y deja el
-// ticket en "resuelto", todo dentro de la función resolve_ticket de la base de datos.
+// "Resolver": registra los repuestos usados (si hay), descuenta el stock, guarda la
+// nota obligatoria del técnico y deja el ticket en "resuelto", todo dentro de la función resolve_ticket de la base de datos.
 // Si algo falla (ej. stock insuficiente) no se guarda nada. Sin repuestos = parts vacío.
 export async function resolveTicket(
   ticketId: string,
-  parts: UsedPart[]
+  parts: UsedPart[],
+  notes: string
 ): Promise<ResolveTicketResult> {
   const ctx = await getStaffContext();
   if (!ctx) {
     return { error: "No tienes permisos para resolver tickets." };
+  }
+
+  const trimmedNotes = notes.trim();
+  if (!trimmedNotes) {
+    return { error: "Describe el trabajo realizado en la reparación." };
+  }
+  if (trimmedNotes.length > 1000) {
+    return { error: "La descripción del trabajo realizado no puede superar los 1000 caracteres." };
   }
 
   for (const part of parts) {
@@ -65,6 +74,7 @@ export async function resolveTicket(
       spare_part_id: part.sparePartId,
       quantity: part.quantity,
     })),
+    p_notes: trimmedNotes,
   });
 
   if (error) {

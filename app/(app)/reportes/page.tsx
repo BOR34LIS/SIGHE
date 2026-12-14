@@ -39,10 +39,12 @@ export default async function ReportesPage({
   // Consulta de tickets con filtros y ordenamiento. Se hace en el servidor (server component) para no exponer
   // la tabla completa de tickets al cliente, y para poder usar revalidatePath() en takeTicket/resolveTicket.
   let query = supabase.from("repair_tickets").select(
-    `id, problem_type, description, status, created_at, resolved_at,
+    `id, problem_type, description, status, created_at, resolved_at, resolution_notes,
      equipment!inner(id, label, type, floor_id, floors(name)),
      reporter:profiles!repair_tickets_reported_by_fkey(full_name, email),
-     assignee:profiles!repair_tickets_assigned_to_fkey(full_name, email)`
+     assignee:profiles!repair_tickets_assigned_to_fkey(full_name, email),
+     used_parts:ticket_spare_parts(id, quantity, created_at, spare_parts(name, unit),
+       registered_by:profiles!ticket_spare_parts_registered_by_fkey(full_name, email))`
   );
 
   if (floor) query = query.eq("equipment.floor_id", floor);

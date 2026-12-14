@@ -25,6 +25,7 @@ export function ResolveTicketDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<"question" | "parts">("question");
   const [rows, setRows] = useState<PartRow[]>([EMPTY_ROW]);
+  const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -32,6 +33,7 @@ export function ResolveTicketDialog({
     setIsOpen(false);
     setStep("question");
     setRows([EMPTY_ROW]);
+    setNotes("");
     setError(null);
   }
 
@@ -44,9 +46,13 @@ export function ResolveTicketDialog({
   }
 
   function submit(parts: UsedPart[]) {
+    if (!notes.trim()) {
+      setError("Describe el trabajo realizado antes de resolver.");
+      return;
+    }
     setError(null);
     startTransition(async () => {
-      const result = await resolveTicket(ticketId, parts);
+      const result = await resolveTicket(ticketId, parts, notes);
       if (result.error) {
         setError(result.error);
       } else {
@@ -111,6 +117,22 @@ export function ResolveTicketDialog({
                 {error}
               </p>
             )}
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`resolve-notes-${ticketId}`} className="text-sm font-medium text-text">
+                ¿Qué se hizo en la reparación?
+              </label>
+              <textarea
+                id={`resolve-notes-${ticketId}`}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                required
+                maxLength={1000}
+                rows={3}
+                placeholder="Ej.: Se reemplazó la fuente de poder y se probó el equipo encendido por 30 minutos."
+                className="resize-y rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-text outline-none focus:border-primary"
+              />
+            </div>
 
             {step === "question" && (
               <>
