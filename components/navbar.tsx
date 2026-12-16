@@ -66,7 +66,7 @@ export function Navbar({
           {notifications && (
             <NotificationBell
               initial={notifications}
-              alertUserId={profile.role === "tecnico" ? profile.id : null}
+              alertUserId={profile.role === "tecnico" || profile.role === "admin" ? profile.id : null}
             />
           )}
           <form action={logout}>

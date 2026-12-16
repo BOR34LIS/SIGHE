@@ -49,7 +49,7 @@ export function NotificationBell({
   alertUserId,
 }: {
   initial: StaffNotifications;
-  // id del técnico logueado: activa aviso en pantalla + sonido por cada reporte nuevo.
+  // id del técnico o admin logueado: activa aviso en pantalla + sonido por cada reporte nuevo.
   // null = solo campanita.
   alertUserId: string | null;
 }) {
